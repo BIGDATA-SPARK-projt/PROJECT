@@ -1,0 +1,11 @@
+# Runtime dependencies (PySpark 4.2.0 is provided by SPARK_HOME or install pyspark==4.2.0)
+pandas>=2.2,<3
+pyarrow>=15.0
+PyYAML>=6.0
+jsonschema>=4.20
+psutil>=5.9
+kafka-python-ng>=2.2
+py4j>=0.10.9.7
+
+# Testing
+pytest>=8.0

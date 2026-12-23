@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BIGDATA-SPARK-projt/PROJECT/schemas/transaction_invalid_v1.schema.json",
+  "title": "Dead-Letter Invalid Transaction Event v1.0",
+  "description": "Rejected event routed to Kafka topic transactions-invalid and Parquet quarantine zone without blocking streaming.",
+  "type": "object",
+  "required": [
+    "error_id",
+    "error_code",
+    "error_reasons",
+    "raw_payload",
+    "source_topic",
+    "detected_at_utc",
+    "schema_version"
+  ],
+  "properties": {
+    "error_id": { "type": "string" },
+    "error_code": {
+      "type": "string",
+      "enum": [
+        "JSON_PARSE_ERROR",
+        "MISSING_REQUIRED_FIELD",
+        "INVALID_EVENT_TIME",
+        "IMPOSSIBLE_DATE",
+        "INVALID_AMOUNT",
+        "INVALID_CURRENCY",
+        "INVALID_CHANNEL",
+        "INVALID_COUNTRY",
+        "UNSUPPORTED_SCHEMA_VERSION",
+        "MULTIPLE_VALIDATION_ERRORS"
+      ]
+    },
+    "error_reasons": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "raw_payload": { "type": ["string", "null"] },
+    "raw_key": { "type": ["string", "null"] },
+    "transaction_id": { "type": ["string", "null"] },
+    "source_topic": { "type": "string" },
+    "source_partition": { "type": ["integer", "null"] },
+    "source_offset": { "type": ["integer", "null"] },
+    "kafka_timestamp": { "type": ["string", "null"] },
+    "detected_at_utc": { "type": "string" },
+    "event_date": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "batch_id": { "type": ["integer", "null"] }
+  },
+  "additionalProperties": false
+}

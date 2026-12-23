@@ -1,0 +1,99 @@
+# ==============================================================================
+# Haitham standalone / reduced-profile Docker Compose stack
+# Brings up single-node Kafka (KRaft, no ZooKeeper) + topic initializer.
+# Pair with Spark Structured Streaming running in WSL/local OR enable the
+# optional `spark` profile (`docker compose -f docker-compose.haitham.yml --profile spark up`).
+# Named *.haitham.yml to avoid conflicting with the team's global docker-compose.yml.
+# ==============================================================================
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: fraud-m2-kafka
+    hostname: kafka
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 6
+      KAFKA_LOG_RETENTION_HOURS: 168
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - kafka_m2_data:/tmp/kraft-combined-logs
+    mem_limit: 1g
+
+  kafka-init:
+    image: apache/kafka:3.9.0
+    container_name: fraud-m2-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for spec in \
+          "transactions-raw:6:1:604800000" \
+          "transactions-features:6:1:604800000" \
+          "transactions-invalid:3:1:1209600000" \
+          "transactions-scored:6:1:604800000" \
+          "fraud-alerts:3:1:2592000000"; do
+          IFS=':' read -r topic parts repl ret <<< "$$spec"
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 \
+            --create --if-not-exists \
+            --topic "$$topic" \
+            --partitions "$$parts" \
+            --replication-factor "$$repl" \
+            --config "retention.ms=$$ret"
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
+    restart: "no"
+
+  spark-m2:
+    profiles: ["spark"]
+    image: apache/spark:4.0.0-python3
+    container_name: fraud-m2-spark
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - spark_m2_data:/data/fraud
+      - spark_m2_checkpoints:/data/checkpoints
+    environment:
+      PYTHONPATH: /workspace/src
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      STORAGE_BASE_URI: file:///data/fraud
+      CHECKPOINT_BASE_URI: file:///data/checkpoints
+    command:
+      - /opt/spark/bin/spark-submit
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.0
+      - /workspace/src/fraud_streaming/jobs/streaming_job.py
+      - --config
+      - /workspace/configs/streaming.docker.yaml
+    mem_limit: 2g
+
+volumes:
+  kafka_m2_data:
+  spark_m2_data:
+  spark_m2_checkpoints:

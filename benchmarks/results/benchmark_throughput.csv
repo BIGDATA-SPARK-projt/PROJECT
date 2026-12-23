@@ -1,0 +1,4 @@
+input_events,emitted_features,batches,wall_seconds,end_to_end_rows_per_sec,emitted_rows_per_sec,batch_exec_p50_ms,batch_exec_p95_ms,proc_latency_p50_ms,proc_latency_p95_ms,proc_latency_p99_ms,proc_latency_max_ms,max_state_rows,max_state_mem_kb,max_driver_rss_mb
+500,483,5,27.792,17.99,20.53,2797.0,10962.8,999.0,9079.7,9387.04,9437.0,50,110.48,110.61
+2000,1918,5,10.368,192.91,204.56,1761.0,2150.2,589.0,1002.8,1136.0,1176.0,50,363.59,112.86
+5000,4816,5,13.076,382.39,441.75,2126.0,2458.6,856.0,1386.0,1459.0,1501.0,50,856.36,116.98

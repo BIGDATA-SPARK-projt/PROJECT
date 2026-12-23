@@ -1,0 +1,53 @@
+# Canonical Kafka topic contract aligned with Cahier des charges v1.0
+# Partitioning key `customer_id` preserves per-customer event order while
+# distributing load across partitions for Spark parallel stateful execution.
+
+topics:
+  transactions-raw:
+    owner: "Membre 1"
+    consumers: ["Haitham", "Membre 4"]
+    partitions: 6
+    replication_factor: 1
+    retention_ms: 604800000      # 7 days (enables replay)
+    cleanup_policy: "delete"
+    key: "customer_id"
+    schema_ref: "configs/schemas/transaction_raw_v1.schema.json"
+
+  transactions-features:
+    owner: "Haitham"
+    consumers: ["Membre 3", "Membre 4"]
+    partitions: 6
+    replication_factor: 1
+    retention_ms: 604800000      # 7 days
+    cleanup_policy: "delete"
+    key: "customer_id"
+    schema_ref: "configs/schemas/transaction_features_v1.schema.json"
+    notes: "Normalized causal online features; NEVER contains is_fraud."
+
+  transactions-invalid:
+    owner: "Membre 1 / Haitham (DLQ)"
+    consumers: ["Membre 4", "Monitoring"]
+    partitions: 3
+    replication_factor: 1
+    retention_ms: 1209600000     # 14 days for investigation/audit
+    cleanup_policy: "delete"
+    key: "transaction_id_or_raw_key"
+    schema_ref: "configs/schemas/transaction_invalid_v1.schema.json"
+
+  transactions-scored:
+    owner: "Membre 3"
+    consumers: ["Membre 4", "Membre 5", "Dashboard"]
+    partitions: 6
+    replication_factor: 1
+    retention_ms: 604800000      # 7 days
+    cleanup_policy: "delete"
+    key: "customer_id"
+
+  fraud-alerts:
+    owner: "Membre 3 / Membre 5"
+    consumers: ["Membre 4", "Dashboard"]
+    partitions: 3
+    replication_factor: 1
+    retention_ms: 2592000000     # 30 days
+    cleanup_policy: "delete"
+    key: "customer_id"

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BIGDATA-SPARK-projt/PROJECT/schemas/transaction_raw_v1.schema.json",
+  "title": "Canonical Raw Banking Transaction v1.0",
+  "description": "Input event contract consumed from Kafka topic transactions-raw by Haitham. Field is_fraud is optional in raw generator output and MUST be stripped before inference.",
+  "type": "object",
+  "required": [
+    "transaction_id",
+    "event_time",
+    "customer_id",
+    "merchant_id",
+    "device_id",
+    "amount",
+    "currency",
+    "channel"
+  ],
+  "anyOf": [
+    { "required": ["country"] },
+    { "required": ["location"] }
+  ],
+  "properties": {
+    "transaction_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "event_time": { "type": "string", "format": "date-time", "description": "ISO-8601 UTC timestamp" },
+    "customer_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "merchant_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "device_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "amount": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000.0 },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "country": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "location": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "channel": { "type": "string", "enum": ["CARD", "ONLINE", "POS", "ATM", "MOBILE", "WIRE", "TRANSFER", "OTHER"] },
+    "schema_version": { "type": "string", "default": "1.0" },
+    "source": { "type": "string" },
+    "ingested_at": { "type": "string", "format": "date-time" },
+    "is_fraud": {
+      "type": ["integer", "boolean"],
+      "description": "STRICTLY FOR TRAINING/EVALUATION ONLY. Stripped by Haitham before curated/features/scoring."
+    }
+  },
+  "additionalProperties": true
+}

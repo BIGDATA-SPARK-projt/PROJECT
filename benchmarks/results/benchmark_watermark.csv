@@ -1,0 +1,5 @@
+watermark_delay,total_input_valid,total_emitted,late_injected,late_accepted_count,late_dropped_count,late_accepted_ids,late_dropped_ids,spark_dropped_by_wm_metric,max_state_rows,max_state_mem_kb,wall_seconds
+30 seconds,56,53,4,1,3,"[""LATE-15S""]","[""LATE-90S"", ""LATE-5M"", ""LATE-15M""]",1,5,12.66,4.772
+2 minutes,56,54,4,2,2,"[""LATE-15S"", ""LATE-90S""]","[""LATE-5M"", ""LATE-15M""]",1,5,12.66,4.453
+10 minutes,56,55,4,3,1,"[""LATE-15S"", ""LATE-90S"", ""LATE-5M""]","[""LATE-15M""]",1,5,12.66,4.56
+30 minutes,56,56,4,4,0,"[""LATE-15S"", ""LATE-90S"", ""LATE-5M"", ""LATE-15M""]",[],0,5,13.8,5.02

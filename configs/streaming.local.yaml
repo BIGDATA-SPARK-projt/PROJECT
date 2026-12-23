@@ -1,0 +1,93 @@
+# ==============================================================================
+# Reduced local / WSL profile (single machine, file:// Parquet zones)
+# Designed for testing, reproducible benchmarks, and machines without HDFS.
+# ==============================================================================
+
+app:
+  name: "fraud-detection-m2-local"
+  environment: "local"
+  schema_version: "1.0"
+  supported_schema_versions: ["1.0"]
+  feature_version: "1.0.0"
+
+spark:
+  master: "local[2]"
+  timezone: "UTC"
+  shuffle_partitions: 4
+  state_store_provider: "hdfs"      # HDFSBackedStateStoreProvider works cleanly on local filesystem
+  rocksdb_changelog_checkpointing: false
+  kafka_package: "org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0"
+  extra_conf:
+    spark.sql.execution.arrow.pyspark.enabled: "true"
+    spark.sql.parquet.compression.codec: "snappy"
+    spark.sql.streaming.stopGracefullyOnShutdown: "true"
+    spark.driver.memory: "2g"
+
+source:
+  type: "file_json"                 # switch to "kafka" when running against docker-compose.haitham.yml
+  kafka:
+    bootstrap_servers: "localhost:9092"
+    topic_raw: "transactions-raw"
+    starting_offsets: "earliest"
+    fail_on_data_loss: false
+    max_offsets_per_trigger: 5000
+    consumer_group_prefix: "fraud-m2-local"
+  file_json:
+    input_path: "data/input_raw"
+    max_files_per_trigger: 1
+
+sinks:
+  storage_base_uri: "data/lake"
+  checkpoint_base_uri: "checkpoints/m2_local"
+  enable_parquet: true
+  enable_kafka: false
+  parquet_zones:
+    curated: "curated"
+    features: "features"
+    invalid: "invalid"
+    window_metrics_10m: "window_metrics_10m"
+  kafka:
+    bootstrap_servers: "localhost:9092"
+    topic_features: "transactions-features"
+    topic_invalid: "transactions-invalid"
+    acks: "all"
+    retries: 3
+  idempotency:
+    enable_batch_ledger: true
+    ledger_subdir: "_committed_batches"
+
+streaming:
+  trigger_interval: "1 second"
+  watermark_delay: "2 minutes"
+  late_event_grace_seconds: 0
+  timeout_grace_seconds: 60
+  use_global_dedup: false
+  dedup_ttl_seconds: 86400
+
+validation:
+  min_amount: 0.01
+  max_amount: 1000000.0
+  min_year_utc: 2000
+  max_future_skew_seconds: 300
+  allowed_channels: ["CARD", "ONLINE", "POS", "ATM", "MOBILE", "WIRE", "TRANSFER", "OTHER"]
+  currency_pattern: "^[A-Z]{3}$"
+  country_pattern: "^[A-Za-z0-9 ,._\\-]{2,64}$"
+  strip_label_field: true
+
+features:
+  windows_seconds:
+    short: 600
+    medium: 3600
+    long: 86400
+  min_baseline_tx: 3
+  max_retained_events_per_customer: 2000
+  max_known_entities_per_customer: 5000
+  night_hours_utc: [0, 1, 2, 3, 4, 5]
+  freq_baseline_floor_per_10m: 0.1
+
+metrics:
+  enabled: true
+  output_dir: "metrics"
+  jsonl_filename: "streaming_metrics.jsonl"
+  validation_filename: "validation_metrics.jsonl"
+  enable_query_listener: true

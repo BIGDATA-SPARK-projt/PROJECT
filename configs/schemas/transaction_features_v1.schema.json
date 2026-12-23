@@ -1,0 +1,455 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BIGDATA-SPARK-projt/PROJECT/schemas/transaction_features_v1.schema.json",
+  "title": "Normalized Real-Time Fraud Features v1.0.0",
+  "description": "Output contract published by Haitham on Kafka topic transactions-features and Parquet zone features/. Strictly causal (no future data) and NEVER contains is_fraud.",
+  "type": "object",
+  "required": [
+    "transaction_id",
+    "event_time",
+    "event_date",
+    "customer_id",
+    "merchant_id",
+    "device_id",
+    "amount",
+    "currency",
+    "country",
+    "channel",
+    "schema_version",
+    "feature_version",
+    "source_topic",
+    "ingested_at_utc",
+    "processed_at_utc",
+    "event_hour_utc",
+    "event_day_of_week_utc",
+    "is_weekend_utc",
+    "is_night_tx_utc",
+    "tx_count_10m",
+    "tx_amount_sum_10m",
+    "tx_amount_mean_10m",
+    "tx_amount_max_10m",
+    "tx_amount_min_10m",
+    "tx_amount_range_10m",
+    "tx_amount_std_10m",
+    "tx_amount_cv_10m",
+    "tx_velocity_per_min_10m",
+    "amount_velocity_per_min_10m",
+    "tx_count_1h",
+    "tx_amount_sum_1h",
+    "tx_amount_mean_1h",
+    "tx_amount_max_1h",
+    "tx_amount_std_1h",
+    "tx_count_24h",
+    "tx_amount_sum_24h",
+    "tx_amount_mean_24h",
+    "tx_amount_max_24h",
+    "tx_amount_std_24h",
+    "hist_tx_count",
+    "has_baseline",
+    "is_cold_start",
+    "amount_diff_baseline",
+    "amount_ratio_baseline",
+    "amount_zscore_baseline",
+    "baseline_tx_rate_per_10m",
+    "freq_diff_10m_vs_baseline",
+    "freq_change_ratio_10m",
+    "merchant_changed",
+    "device_changed",
+    "country_changed",
+    "channel_changed",
+    "is_new_merchant",
+    "is_new_device",
+    "is_new_country",
+    "merchant_switches_10m",
+    "device_switches_10m",
+    "distinct_merchants_10m",
+    "distinct_devices_10m",
+    "distinct_countries_10m",
+    "distinct_channels_10m",
+    "distinct_merchants_1h",
+    "distinct_devices_1h",
+    "distinct_countries_1h",
+    "distinct_merchants_24h",
+    "distinct_devices_24h",
+    "distinct_countries_24h",
+    "merchant_diversity_ratio_10m",
+    "device_diversity_ratio_10m",
+    "is_out_of_order",
+    "is_late_event",
+    "lateness_seconds",
+    "label_field_stripped",
+    "state_overflow_folded"
+  ],
+  "properties": {
+    "transaction_id": {
+      "description": "Unique transaction identifier. Window: event. Formula: canonical field.",
+      "type": "string"
+    },
+    "event_time": {
+      "description": "UTC event timestamp from source system. Window: event. Formula: ISO-8601 UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_date": {
+      "description": "UTC calendar date derived from event_time (Parquet partition key). Window: event. Formula: to_date(event_time).",
+      "type": "string",
+      "format": "date"
+    },
+    "customer_id": {
+      "description": "Customer account identifier (Kafka partition key & state key). Window: event. Formula: canonical field.",
+      "type": "string"
+    },
+    "merchant_id": {
+      "description": "Merchant identifier. Window: event. Formula: canonical field.",
+      "type": "string"
+    },
+    "device_id": {
+      "description": "Device/terminal identifier. Window: event. Formula: canonical field.",
+      "type": "string"
+    },
+    "amount": {
+      "description": "Transaction amount in explicit currency (> 0). Window: event. Formula: canonical field.",
+      "type": "number"
+    },
+    "currency": {
+      "description": "ISO-4217 currency code (e.g. EUR, USD, MAD). Window: event. Formula: upper(trim(currency)).",
+      "type": "string"
+    },
+    "country": {
+      "description": "Transaction country or normalized location alias. Window: event. Formula: coalesce(country, location).",
+      "type": "string"
+    },
+    "channel": {
+      "description": "Payment channel (CARD, ONLINE, POS, ATM, MOBILE, WIRE, TRANSFER, OTHER). Window: event. Formula: upper(trim(channel)).",
+      "type": "string"
+    },
+    "schema_version": {
+      "description": "Canonical raw input event schema version. Window: n/a. Formula: '1.0'.",
+      "type": "string"
+    },
+    "feature_version": {
+      "description": "Feature catalog/definition version for parity tracking. Window: n/a. Formula: '1.0.0'.",
+      "type": "string"
+    },
+    "source_topic": {
+      "description": "Source Kafka topic or file_json tag. Window: n/a. Formula: Kafka metadata.topic.",
+      "type": "string"
+    },
+    "source_partition": {
+      "description": "Source Kafka partition. Window: n/a. Formula: Kafka metadata.partition.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "source_offset": {
+      "description": "Source Kafka offset. Window: n/a. Formula: Kafka metadata.offset.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "ingested_at_utc": {
+      "description": "UTC timestamp when event was ingested/received by streaming validator. Window: n/a. Formula: coalesce(ingested_at, kafka_ts, now_utc).",
+      "type": "string",
+      "format": "date-time"
+    },
+    "processed_at_utc": {
+      "description": "UTC timestamp when features were emitted. Window: n/a. Formula: processing clock UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "batch_id": {
+      "description": "Spark micro-batch identifier for idempotency & lineage (null in batch job). Window: n/a. Formula: foreachBatch batch_id.",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "event_hour_utc": {
+      "description": "Hour of day in UTC [0..23]. Window: event. Formula: hour(event_time_utc).",
+      "type": "integer"
+    },
+    "event_day_of_week_utc": {
+      "description": "ISO day of week in UTC (1=Monday .. 7=Sunday). Window: event. Formula: isoweekday(event_time_utc).",
+      "type": "integer"
+    },
+    "is_weekend_utc": {
+      "description": "1 if Saturday or Sunday in UTC else 0. Window: event. Formula: int(dow in (6, 7)).",
+      "type": "integer"
+    },
+    "is_night_tx_utc": {
+      "description": "1 if event_hour_utc is in configured night hours [0..5] else 0. Window: event. Formula: int(hour in night_hours_utc).",
+      "type": "integer"
+    },
+    "tx_count_10m": {
+      "description": "Number of customer transactions in trailing 10 minutes including current tx. Window: (t-10m, t]. Formula: count(e: t-600s < e.t <= t).",
+      "type": "integer"
+    },
+    "tx_amount_sum_10m": {
+      "description": "Cumulative amount spent by customer in trailing 10 minutes. Window: (t-10m, t]. Formula: sum(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_mean_10m": {
+      "description": "Mean transaction amount in trailing 10 minutes. Window: (t-10m, t]. Formula: sum_10m / count_10m.",
+      "type": "number"
+    },
+    "tx_amount_max_10m": {
+      "description": "Maximum transaction amount in trailing 10 minutes. Window: (t-10m, t]. Formula: max(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_min_10m": {
+      "description": "Minimum transaction amount in trailing 10 minutes. Window: (t-10m, t]. Formula: min(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_range_10m": {
+      "description": "Amount dispersion range in trailing 10 minutes. Window: (t-10m, t]. Formula: max_10m - min_10m.",
+      "type": "number"
+    },
+    "tx_amount_std_10m": {
+      "description": "Population standard deviation of amounts in trailing 10 minutes. Window: (t-10m, t]. Formula: sqrt(mean((x - mean_10m)^2)).",
+      "type": "number"
+    },
+    "tx_amount_cv_10m": {
+      "description": "Coefficient of variation (relative dispersion) in trailing 10 minutes. Window: (t-10m, t]. Formula: std_10m / mean_10m.",
+      "type": "number"
+    },
+    "tx_velocity_per_min_10m": {
+      "description": "Transaction frequency velocity over trailing 10 minutes. Window: (t-10m, t]. Formula: tx_count_10m / 10.0.",
+      "type": "number"
+    },
+    "amount_velocity_per_min_10m": {
+      "description": "Spend velocity (amount per minute) over trailing 10 minutes. Window: (t-10m, t]. Formula: tx_amount_sum_10m / 10.0.",
+      "type": "number"
+    },
+    "seconds_since_prev_tx": {
+      "description": "Elapsed seconds since the customer's immediately preceding transaction. Window: strict < t. Formula: (t - prev_t) / 1000.0.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "tx_count_1h": {
+      "description": "Number of customer transactions in trailing 1 hour including current tx. Window: (t-1h, t]. Formula: count(e: t-3600s < e.t <= t).",
+      "type": "integer"
+    },
+    "tx_amount_sum_1h": {
+      "description": "Cumulative amount in trailing 1 hour. Window: (t-1h, t]. Formula: sum(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_mean_1h": {
+      "description": "Mean transaction amount in trailing 1 hour. Window: (t-1h, t]. Formula: sum_1h / count_1h.",
+      "type": "number"
+    },
+    "tx_amount_max_1h": {
+      "description": "Maximum transaction amount in trailing 1 hour. Window: (t-1h, t]. Formula: max(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_std_1h": {
+      "description": "Population standard deviation of amounts in trailing 1 hour. Window: (t-1h, t]. Formula: sqrt(mean((x - mean_1h)^2)).",
+      "type": "number"
+    },
+    "tx_count_24h": {
+      "description": "Number of customer transactions in trailing 24 hours including current tx. Window: (t-24h, t]. Formula: count(e: t-86400s < e.t <= t).",
+      "type": "integer"
+    },
+    "tx_amount_sum_24h": {
+      "description": "Cumulative amount in trailing 24 hours. Window: (t-24h, t]. Formula: sum(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_mean_24h": {
+      "description": "Mean transaction amount in trailing 24 hours. Window: (t-24h, t]. Formula: sum_24h / count_24h.",
+      "type": "number"
+    },
+    "tx_amount_max_24h": {
+      "description": "Maximum transaction amount in trailing 24 hours. Window: (t-24h, t]. Formula: max(e.amount).",
+      "type": "number"
+    },
+    "tx_amount_std_24h": {
+      "description": "Population standard deviation of amounts in trailing 24 hours. Window: (t-24h, t]. Formula: sqrt(mean((x - mean_24h)^2)).",
+      "type": "number"
+    },
+    "hist_tx_count": {
+      "description": "Total prior transactions seen for this customer before current tx. Window: strict < t. Formula: Welford prior count.",
+      "type": "integer"
+    },
+    "has_baseline": {
+      "description": "True if customer has at least 1 prior transaction. Window: strict < t. Formula: hist_tx_count >= 1.",
+      "type": "boolean"
+    },
+    "is_cold_start": {
+      "description": "True if hist_tx_count < min_baseline_tx (configured default 3). Window: strict < t. Formula: hist_tx_count < min_baseline_tx.",
+      "type": "boolean"
+    },
+    "hist_amount_mean": {
+      "description": "Historical mean amount across prior transactions (Welford online). Window: strict < t. Formula: Welford mean(< t).",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hist_amount_std": {
+      "description": "Historical population std across prior transactions (Welford online). Window: strict < t. Formula: sqrt(m2 / hist_tx_count).",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "amount_diff_baseline": {
+      "description": "Current amount minus historical baseline mean. Window: strict < t. Formula: amount - hist_amount_mean.",
+      "type": "number"
+    },
+    "amount_ratio_baseline": {
+      "description": "Current amount divided by historical baseline mean. Window: strict < t. Formula: amount / hist_amount_mean.",
+      "type": "number"
+    },
+    "amount_zscore_baseline": {
+      "description": "Standardized deviation of current amount from customer's historical baseline. Window: strict < t. Formula: (amount - hist_amount_mean) / hist_amount_std.",
+      "type": "number"
+    },
+    "amount_ratio_10m_prev": {
+      "description": "Current amount divided by mean of strictly prior transactions in trailing 10 minutes. Window: (t-10m, t). Formula: amount / mean(prev 10m).",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "baseline_tx_rate_per_10m": {
+      "description": "Historical average transaction frequency per 10-minute bucket (min 1 bucket elapsed). Window: strict < t. Formula: hist_tx_count / max(elapsed_s / 600, 1.0).",
+      "type": "number"
+    },
+    "freq_diff_10m_vs_baseline": {
+      "description": "Difference between current 10m count and historical 10m rate. Window: (t-10m, t] vs < t. Formula: tx_count_10m - baseline_tx_rate_per_10m.",
+      "type": "number"
+    },
+    "freq_change_ratio_10m": {
+      "description": "Ratio of current 10m count to historical 10m rate (floored denominator 0.1). Window: (t-10m, t] vs < t. Formula: tx_count_10m / max(baseline_tx_rate_per_10m, floor).",
+      "type": "number"
+    },
+    "prev_tx_gap_ratio": {
+      "description": "Gap since previous tx relative to historical mean inter-tx gap (<1 = faster than usual). Window: strict < t. Formula: seconds_since_prev_tx / (elapsed_s / hist_tx_count).",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "merchant_changed": {
+      "description": "1 if merchant_id differs from immediately preceding transaction else 0. Window: strict < t. Formula: int(prev exists and merchant_id != prev.merchant_id).",
+      "type": "integer"
+    },
+    "device_changed": {
+      "description": "1 if device_id differs from immediately preceding transaction else 0. Window: strict < t. Formula: int(prev exists and device_id != prev.device_id).",
+      "type": "integer"
+    },
+    "country_changed": {
+      "description": "1 if country differs from immediately preceding transaction else 0. Window: strict < t. Formula: int(prev exists and country != prev.country).",
+      "type": "integer"
+    },
+    "channel_changed": {
+      "description": "1 if channel differs from immediately preceding transaction else 0. Window: strict < t. Formula: int(prev exists and channel != prev.channel).",
+      "type": "integer"
+    },
+    "is_new_merchant": {
+      "description": "1 if merchant_id was never seen before in customer's retained/base history else 0. Window: strict < t. Formula: int(merchant_id not in prior_merchants).",
+      "type": "integer"
+    },
+    "is_new_device": {
+      "description": "1 if device_id was never seen before in customer's retained/base history else 0. Window: strict < t. Formula: int(device_id not in prior_devices).",
+      "type": "integer"
+    },
+    "is_new_country": {
+      "description": "1 if country was never seen before in customer's retained/base history else 0. Window: strict < t. Formula: int(country not in prior_countries).",
+      "type": "integer"
+    },
+    "merchant_switches_10m": {
+      "description": "Number of consecutive merchant changes within trailing 10-minute window. Window: (t-10m, t]. Formula: sum(m[i] != m[i-1] in 10m).",
+      "type": "integer"
+    },
+    "device_switches_10m": {
+      "description": "Number of consecutive device changes within trailing 10-minute window. Window: (t-10m, t]. Formula: sum(d[i] != d[i-1] in 10m).",
+      "type": "integer"
+    },
+    "distinct_merchants_10m": {
+      "description": "Exact distinct merchants used by customer in trailing 10 minutes. Window: (t-10m, t]. Formula: nunique(merchant_id in 10m).",
+      "type": "integer"
+    },
+    "distinct_devices_10m": {
+      "description": "Exact distinct devices used by customer in trailing 10 minutes. Window: (t-10m, t]. Formula: nunique(device_id in 10m).",
+      "type": "integer"
+    },
+    "distinct_countries_10m": {
+      "description": "Exact distinct countries used by customer in trailing 10 minutes. Window: (t-10m, t]. Formula: nunique(country in 10m).",
+      "type": "integer"
+    },
+    "distinct_channels_10m": {
+      "description": "Exact distinct channels used by customer in trailing 10 minutes. Window: (t-10m, t]. Formula: nunique(channel in 10m).",
+      "type": "integer"
+    },
+    "distinct_merchants_1h": {
+      "description": "Exact distinct merchants in trailing 1 hour. Window: (t-1h, t]. Formula: nunique(merchant_id in 1h).",
+      "type": "integer"
+    },
+    "distinct_devices_1h": {
+      "description": "Exact distinct devices in trailing 1 hour. Window: (t-1h, t]. Formula: nunique(device_id in 1h).",
+      "type": "integer"
+    },
+    "distinct_countries_1h": {
+      "description": "Exact distinct countries in trailing 1 hour. Window: (t-1h, t]. Formula: nunique(country in 1h).",
+      "type": "integer"
+    },
+    "distinct_merchants_24h": {
+      "description": "Exact distinct merchants in trailing 24 hours. Window: (t-24h, t]. Formula: nunique(merchant_id in 24h).",
+      "type": "integer"
+    },
+    "distinct_devices_24h": {
+      "description": "Exact distinct devices in trailing 24 hours. Window: (t-24h, t]. Formula: nunique(device_id in 24h).",
+      "type": "integer"
+    },
+    "distinct_countries_24h": {
+      "description": "Exact distinct countries in trailing 24 hours. Window: (t-24h, t]. Formula: nunique(country in 24h).",
+      "type": "integer"
+    },
+    "merchant_diversity_ratio_10m": {
+      "description": "Fraction of trailing 10m transactions at distinct merchants. Window: (t-10m, t]. Formula: distinct_merchants_10m / tx_count_10m.",
+      "type": "number"
+    },
+    "device_diversity_ratio_10m": {
+      "description": "Fraction of trailing 10m transactions on distinct devices. Window: (t-10m, t]. Formula: distinct_devices_10m / tx_count_10m.",
+      "type": "number"
+    },
+    "is_out_of_order": {
+      "description": "True if event_time < previously observed max event_time for this customer. Window: arrival. Formula: event_time_ms < prev_max_ts_ms.",
+      "type": "boolean"
+    },
+    "is_late_event": {
+      "description": "True if out-of-order past configured late_event_grace_seconds. Window: arrival. Formula: lateness_seconds > grace.",
+      "type": "boolean"
+    },
+    "lateness_seconds": {
+      "description": "Seconds behind customer's previously observed max event_time (>= 0). Window: arrival. Formula: max(0, (prev_max_ts_ms - event_time_ms) / 1000).",
+      "type": "number"
+    },
+    "watermark_utc": {
+      "description": "Active Spark global watermark UTC at processing time. Window: arrival. Formula: state.getCurrentWatermarkMs().",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "label_field_stripped": {
+      "description": "True if raw input carried is_fraud and validator stripped it (anti-leakage audit). Window: n/a. Formula: validator flag.",
+      "type": "boolean"
+    },
+    "state_overflow_folded": {
+      "description": "True if customer history exceeded max_retained_events_per_customer and oldest events were folded into base stats. Window: n/a. Formula: state buffer overflow guard.",
+      "type": "boolean"
+    }
+  },
+  "not": {
+    "required": [
+      "is_fraud"
+    ]
+  },
+  "additionalProperties": false
+}

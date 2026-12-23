@@ -1,0 +1,165 @@
+{
+  "generated_at_utc": "2026-12-23T14:43:41.134177+00:00",
+  "environment": {
+    "spark_version": "4.2.0",
+    "python_version": "3.12.3",
+    "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_count": 4,
+    "ram_total_gb": 15.62,
+    "spark_master": "local[2]",
+    "state_store_provider": "hdfs",
+    "shuffle_partitions": 4
+  },
+  "throughput_scaling": [
+    {
+      "input_events": 500,
+      "emitted_features": 483,
+      "batches": 5,
+      "wall_seconds": 27.792,
+      "end_to_end_rows_per_sec": 17.99,
+      "emitted_rows_per_sec": 20.53,
+      "batch_exec_p50_ms": 2797.0,
+      "batch_exec_p95_ms": 10962.8,
+      "proc_latency_p50_ms": 999.0,
+      "proc_latency_p95_ms": 9079.7,
+      "proc_latency_p99_ms": 9387.04,
+      "proc_latency_max_ms": 9437.0,
+      "max_state_rows": 50,
+      "max_state_mem_kb": 110.48,
+      "max_driver_rss_mb": 110.61
+    },
+    {
+      "input_events": 2000,
+      "emitted_features": 1918,
+      "batches": 5,
+      "wall_seconds": 10.368,
+      "end_to_end_rows_per_sec": 192.91,
+      "emitted_rows_per_sec": 204.56,
+      "batch_exec_p50_ms": 1761.0,
+      "batch_exec_p95_ms": 2150.2,
+      "proc_latency_p50_ms": 589.0,
+      "proc_latency_p95_ms": 1002.8,
+      "proc_latency_p99_ms": 1136.0,
+      "proc_latency_max_ms": 1176.0,
+      "max_state_rows": 50,
+      "max_state_mem_kb": 363.59,
+      "max_driver_rss_mb": 112.86
+    },
+    {
+      "input_events": 5000,
+      "emitted_features": 4816,
+      "batches": 5,
+      "wall_seconds": 13.076,
+      "end_to_end_rows_per_sec": 382.39,
+      "emitted_rows_per_sec": 441.75,
+      "batch_exec_p50_ms": 2126.0,
+      "batch_exec_p95_ms": 2458.6,
+      "proc_latency_p50_ms": 856.0,
+      "proc_latency_p95_ms": 1386.0,
+      "proc_latency_p99_ms": 1459.0,
+      "proc_latency_max_ms": 1501.0,
+      "max_state_rows": 50,
+      "max_state_mem_kb": 856.36,
+      "max_driver_rss_mb": 116.98
+    }
+  ],
+  "watermark_sweep": [
+    {
+      "watermark_delay": "30 seconds",
+      "total_input_valid": 56,
+      "total_emitted": 53,
+      "late_injected": 4,
+      "late_accepted_count": 1,
+      "late_dropped_count": 3,
+      "late_accepted_ids": [
+        "LATE-15S"
+      ],
+      "late_dropped_ids": [
+        "LATE-90S",
+        "LATE-5M",
+        "LATE-15M"
+      ],
+      "spark_dropped_by_wm_metric": 1,
+      "max_state_rows": 5,
+      "max_state_mem_kb": 12.66,
+      "wall_seconds": 4.772
+    },
+    {
+      "watermark_delay": "2 minutes",
+      "total_input_valid": 56,
+      "total_emitted": 54,
+      "late_injected": 4,
+      "late_accepted_count": 2,
+      "late_dropped_count": 2,
+      "late_accepted_ids": [
+        "LATE-15S",
+        "LATE-90S"
+      ],
+      "late_dropped_ids": [
+        "LATE-5M",
+        "LATE-15M"
+      ],
+      "spark_dropped_by_wm_metric": 1,
+      "max_state_rows": 5,
+      "max_state_mem_kb": 12.66,
+      "wall_seconds": 4.453
+    },
+    {
+      "watermark_delay": "10 minutes",
+      "total_input_valid": 56,
+      "total_emitted": 55,
+      "late_injected": 4,
+      "late_accepted_count": 3,
+      "late_dropped_count": 1,
+      "late_accepted_ids": [
+        "LATE-15S",
+        "LATE-90S",
+        "LATE-5M"
+      ],
+      "late_dropped_ids": [
+        "LATE-15M"
+      ],
+      "spark_dropped_by_wm_metric": 1,
+      "max_state_rows": 5,
+      "max_state_mem_kb": 12.66,
+      "wall_seconds": 4.56
+    },
+    {
+      "watermark_delay": "30 minutes",
+      "total_input_valid": 56,
+      "total_emitted": 56,
+      "late_injected": 4,
+      "late_accepted_count": 4,
+      "late_dropped_count": 0,
+      "late_accepted_ids": [
+        "LATE-15S",
+        "LATE-90S",
+        "LATE-5M",
+        "LATE-15M"
+      ],
+      "late_dropped_ids": [],
+      "spark_dropped_by_wm_metric": 0,
+      "max_state_rows": 5,
+      "max_state_mem_kb": 13.8,
+      "wall_seconds": 5.02
+    }
+  ],
+  "checkpoint_recovery": {
+    "phase1_events": 300,
+    "phase1_emitted": 300,
+    "phase2_new_events": 300,
+    "phase2_replayed_duplicates": 50,
+    "recovery_duration_seconds": 2.226,
+    "total_emitted_after_recovery": 600,
+    "distinct_transaction_ids": 600,
+    "lost_events": 0,
+    "duplicate_output_rows": 0
+  },
+  "native_jvm_window_comparison": {
+    "input_events": 2000,
+    "output_window_rows": 3033,
+    "wall_seconds": 5.955,
+    "input_rows_per_sec": 335.86,
+    "note": "Native JVM F.window(10m, 1m slide) emits overlapping window rows per transaction in append mode after window_end + watermark (higher row fan-out, no causal per-tx baseline/diversity)."
+  }
+}

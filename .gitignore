@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Secrets / local env
+.env
+*.pem
+*.key
+
+# Spark / streaming runtime artifacts
+checkpoints/
+data/
+metrics/
+derby.log
+metastore_db/
+spark-warehouse/
+*.crc
+._*
+_temporary/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

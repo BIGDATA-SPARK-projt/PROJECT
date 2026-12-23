@@ -1,0 +1,92 @@
+# ==============================================================================
+# Default configuration — Cluster / HDFS + Kafka profile
+# Override any value using environment variables documented in .env.example.
+# ==============================================================================
+
+app:
+  name: "fraud-detection-m2-streaming"
+  environment: "cluster"
+  schema_version: "1.0"
+  supported_schema_versions: ["1.0"]
+  feature_version: "1.0.0"
+
+spark:
+  master: "yarn"
+  timezone: "UTC"
+  shuffle_partitions: 16
+  state_store_provider: "rocksdb"   # "hdfs" | "rocksdb"
+  rocksdb_changelog_checkpointing: true
+  kafka_package: "org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0"
+  extra_conf:
+    spark.sql.execution.arrow.pyspark.enabled: "true"
+    spark.sql.parquet.compression.codec: "snappy"
+    spark.sql.streaming.stopGracefullyOnShutdown: "true"
+
+source:
+  type: "kafka"                     # "kafka" | "file_json"
+  kafka:
+    bootstrap_servers: "kafka:29092"
+    topic_raw: "transactions-raw"
+    starting_offsets: "earliest"    # "earliest" | "latest"
+    fail_on_data_loss: false
+    max_offsets_per_trigger: 10000
+    consumer_group_prefix: "fraud-m2-streaming"
+  file_json:
+    input_path: "file:///tmp/fraud_m2_input"
+    max_files_per_trigger: 1
+
+sinks:
+  storage_base_uri: "hdfs://namenode:9000/fraud"
+  checkpoint_base_uri: "hdfs://namenode:9000/fraud/checkpoints/m2"
+  enable_parquet: true
+  enable_kafka: true
+  parquet_zones:
+    curated: "curated"
+    features: "features"
+    invalid: "invalid"
+    window_metrics_10m: "window_metrics_10m"
+  kafka:
+    bootstrap_servers: "kafka:29092"
+    topic_features: "transactions-features"
+    topic_invalid: "transactions-invalid"
+    acks: "all"
+    retries: 3
+  idempotency:
+    enable_batch_ledger: true
+    ledger_subdir: "_committed_batches"
+
+streaming:
+  trigger_interval: "2 seconds"     # e.g. "1 second", "2 seconds", "500 milliseconds", or "available_now"
+  watermark_delay: "2 minutes"
+  late_event_grace_seconds: 0       # 0 => out-of-order relative to customer max ts flagged as late
+  timeout_grace_seconds: 60         # extra buffer above max_window + watermark before evicting idle customer state
+  use_global_dedup: false           # true adds Spark dropDuplicatesWithinWatermark(transaction_id) (extra state)
+  dedup_ttl_seconds: 86400          # keep seen transaction_ids in customer state for 24h past watermark
+
+validation:
+  min_amount: 0.01
+  max_amount: 1000000.0
+  min_year_utc: 2000
+  max_future_skew_seconds: 300      # allow up to 5 min clock skew relative to ingestion/processing time
+  allowed_channels: ["CARD", "ONLINE", "POS", "ATM", "MOBILE", "WIRE", "TRANSFER", "OTHER"]
+  currency_pattern: "^[A-Z]{3}$"
+  country_pattern: "^[A-Za-z0-9 ,._\\-]{2,64}$"
+  strip_label_field: true           # ALWAYS remove is_fraud from curated/features (anti-leakage)
+
+features:
+  windows_seconds:
+    short: 600                      # 10 minutes (mandatory core window)
+    medium: 3600                    # 1 hour
+    long: 86400                     # 24 hours
+  min_baseline_tx: 3                # cold-start threshold (is_cold_start = hist_tx_count < min_baseline_tx)
+  max_retained_events_per_customer: 2000
+  max_known_entities_per_customer: 5000
+  night_hours_utc: [0, 1, 2, 3, 4, 5]
+  freq_baseline_floor_per_10m: 0.1
+
+metrics:
+  enabled: true
+  output_dir: "metrics"
+  jsonl_filename: "streaming_metrics.jsonl"
+  validation_filename: "validation_metrics.jsonl"
+  enable_query_listener: true

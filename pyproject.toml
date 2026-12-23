@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-streaming-m2"
+version = "1.0.0"
+description = "Haitham — Spark Structured Streaming & Real-Time Feature Engineering for Banking Fraud Detection"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.2,<3",
+    "pyarrow>=15.0",
+    "PyYAML>=6.0",
+    "jsonschema>=4.20",
+    "psutil>=5.9",
+    "kafka-python-ng>=2.2",
+]
+
+[project.optional-dependencies]
+spark = ["pyspark==4.2.0"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+markers = [
+    "spark: tests requiring a local SparkSession (Spark 4.2.0)",
+    "kafka: live Kafka integration tests (skipped if KAFKA_BOOTSTRAP_SERVERS is unreachable)",
+    "slow: longer recovery/benchmark verification tests",
+]
