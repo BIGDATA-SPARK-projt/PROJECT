@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "snapshot": "e79184c7d8a4ffaf54b40f0d37e0776fc3f94b367540e8efdbe2e191689494fe",
+  "rules": {
+    "lookback_minutes": 60,
+    "device_min": 3,
+    "merchant_min": 5,
+    "threshold": 0.65
+  },
+  "transactions": 320,
+  "duplicates": 0,
+  "alerts": 15,
+  "groups": 6,
+  "seconds_to_score": 0.7797,
+  "transactions_per_second": 410.44
+}

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Groupes à examiner • Détection de fraude</title>
+<style>
+:root{--ink:#172c43;--muted:#566b80;--border:#dbe3ea;--teal:#006f67;--tint:#e7f6f2;--red:#b43334;--gold:#90530e}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#f3f6f9}
+button,input,select{color:inherit;font:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #3181cf;outline-offset:-3px}
+header{background:#132b42;color:white}
+.wrap{max-width:1430px;margin:auto;padding:0 clamp(14px,3.2vw,56px)}
+.brand,.intro,.toolbar,.stats,.heading,.between,.legend,.group{display:flex;align-items:center;gap:14px}
+.brand{height:60px}
+.brand strong{font-size:16px;letter-spacing:-.02em}
+.brand span{color:#c4d1df;border-left:1px solid #466075;padding-left:14px}
+.brand small{margin-left:auto;color:#a8e8dc}
+.intro,.toolbar,.heading,.between{justify-content:space-between}
+.intro{margin:26px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.04em;line-height:1.25}
+h2{font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+h3{font-size:15px}
+small,.muted,.intro p{color:var(--muted)}
+small{font-size:12px}
+.intro p{margin-top:5px}
+.stats{gap:0}
+.stats>div{padding:0 clamp(16px,2.1vw,36px);border-left:1px solid #cfd9e3}
+.stats b{display:block;font-size:26px;line-height:1.2}
+.stats div:last-child{padding-right:0;color:var(--teal)}
+.stats span{font-size:13px;color:var(--muted);white-space:nowrap}
+.layout{display:grid;grid-template-columns:clamp(255px,21vw,300px) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:white;border:1px solid var(--border);border-radius:14px;box-shadow:0 2px 4px #19314705;overflow:hidden}
+.heading{margin:18px 16px 12px}
+input,select{border:1px solid #cdd9e4;background:white;border-radius:7px;padding:8px 10px;min-width:0}
+input{margin:0 16px 14px;width:calc(100% - 32px);font-size:13px}
+#groups{max-height:660px;overflow:auto}
+.group{width:100%;background:white;gap:10px;text-align:left;border:none;border-top:1px solid var(--border);padding:16px}
+.group:hover{background:#f3f8fa}
+.group[aria-pressed=true]{background:var(--tint);box-shadow:inset 4px 0 var(--teal)}
+.group .text{min-width:0;flex:1}
+.group b,.group small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.group svg{color:var(--muted);flex:none}
+.group[aria-pressed=true] svg{color:var(--teal)}
+.pill{display:inline-block;background:#fff1d9;color:var(--gold);padding:4px 9px;border-radius:6px;font-size:12px;font-weight:650;white-space:nowrap}
+.high{background:#fee9e7;color:var(--red)}
+.toolbar{padding:16px 20px;border-bottom:1px solid var(--border)}
+.toolbar>div{min-width:0;overflow-wrap:anywhere}
+.toolbar label{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}
+select{width:210px;color:var(--ink);font-weight:600}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,21vw,292px)}
+.diagram{padding:16px 20px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.diagram .between{flex-wrap:wrap;gap:4px}
+#network{display:block;width:100%;height:auto;min-height:240px;max-height:345px;background:radial-gradient(#d9e2eb88 .8px,transparent .8px) center / 15px 15px}
+.legend{justify-content:center;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span:before{content:"";display:inline-block;width:20px;height:3px;border-radius:3px;background:var(--teal);vertical-align:middle;margin-right:6px}
+.legend span+span:before{background:#bdcbd9}
+.decision{background:#f8fafc;border-left:1px solid var(--border);padding:18px;overflow-wrap:anywhere}
+#combined{font-size:32px;letter-spacing:-.03em}
+.track{height:7px;position:relative;background:#dfe7ef;border-radius:8px;margin:5px 0 8px}
+#bar{display:block;height:100%;border-radius:8px;background:var(--teal)}
+#mark{position:absolute;height:15px;top:-4px;border-left:2px solid var(--ink)}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid var(--border);padding:12px 0;margin:14px 0}
+.scores b{display:block;font-size:19px}
+ul{font-size:13px;margin:6px 0;padding-left:16px}
+li+li{margin-top:4px}
+li::marker{color:var(--teal)}
+#version{display:block;margin-top:12px}
+.table{margin-top:16px}
+.scroll{overflow:auto;max-height:385px}
+table{width:100%;font-size:13px;text-align:left;white-space:nowrap;border-collapse:collapse}
+th,td{padding:11px 16px;border-top:1px solid var(--border)}
+th{background:#f7f9fb;font-size:12px;font-weight:600;color:var(--muted);position:sticky;top:0}
+td:nth-child(n+6),th:nth-child(n+6){text-align:right}
+tr.current{background:var(--tint);font-weight:600}
+td.flag{color:var(--red);font-weight:600}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+footer{font-size:12px;color:var(--muted);padding:16px 0 28px}
+[hidden]{display:none!important}
+@media(max-width:1100px){
+.layout{grid-template-columns:230px minmax(0,1fr)}
+.detail{grid-template-columns:1fr}
+.decision{border-left:none;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.scores{margin:8px 0 0;padding:6px 0 0;border-bottom:none}
+#network{max-height:285px}
+.toolbar label{display:grid;gap:3px}
+.group{padding:14px 10px}
+}
+@media(max-width:800px){
+.intro{align-items:flex-start;flex-direction:column;margin:18px 0}
+.stats>div:first-child{border:none;padding:0 14px 0 0}
+.layout{grid-template-columns:minmax(0,1fr)}
+#groups{max-height:170px}
+.brand span{display:none}
+.toolbar{align-items:flex-start;flex-direction:column;gap:8px}
+.toolbar label{display:flex;flex-wrap:wrap}
+.diagram{padding:12px 8px}
+.legend{gap:8px}
+#network{min-height:0}
+.table .heading{flex-wrap:wrap;gap:5px}
+}
+@media(max-width:500px){
+.decision{display:block}
+.scores{margin-bottom:12px}
+.stats span{font-size:11px}
+.stats>div{padding:0 9px}
+.stats b{font-size:22px}
+.legend{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap brand">
+  <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M7 8L16 16L26 6M16 16L24 26M16 16L6 25" stroke="#76dacf" stroke-width="2" fill="none"/>
+    <g fill="#76dacf"><circle cx="7" cy="8" r="4"/><circle cx="26" cy="6" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="24" cy="26" r="4"/></g>
+    <circle cx="16" cy="16" r="4.5" fill="white"/>
+  </svg>
+  <strong>Détection de fraude</strong><span>Analyse relationnelle</span><small>Heures en UTC</small>
+</div></header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1>Groupes à examiner</h1><p id="summary"></p></div>
+    <div class="stats">
+      <div><b id="count"></b><span>Groupes</span></div>
+      <div><b id="alerts"></b><span>Alertes liées</span></div>
+      <div><b id="added"></b><span>Ajouts du graphe</span></div>
+    </div>
+  </section>
+  <noscript>Activez JavaScript pour explorer les groupes hors ligne.</noscript>
+  <p class="card empty" id="noGroups" hidden>Aucun motif collectif détecté dans ce lot.</p>
+  <div class="layout" id="layout" hidden>
+    <aside class="card">
+      <div class="heading"><h3>Groupes</h3><small>Risque graphe max.</small></div>
+      <input type="search" id="search" aria-label="Rechercher un groupe, un appareil ou un commerçant" placeholder="Groupe, appareil, commerçant">
+      <div id="groups"></div>
+    </aside>
+    <div id="inspection" aria-live="polite">
+      <article class="card">
+        <div class="toolbar">
+          <div><h2 id="hub"></h2><small id="groupId"></small></div>
+          <label>Opération signalée <select id="transactions"></select></label>
+        </div>
+        <div class="detail">
+          <div class="diagram">
+            <div class="between"><h3 id="period"></h3><small id="time"></small></div>
+            <svg id="network" role="img" aria-label="Relations entre clients, appareils et commerçants" viewBox="0 0 600 300"></svg>
+            <div class="legend"><span>Opération sélectionnée</span><span>Liens antérieurs</span></div>
+          </div>
+          <div class="decision">
+            <div>
+              <div class="between"><h3>Score enrichi</h3><span id="status" class="pill"></span></div>
+              <strong id="combined"></strong>
+              <div class="track"><span id="bar"></span><span id="mark"></span></div>
+              <small id="cutoff"></small>
+              <div class="scores">
+                <div><small>Modèle seul</small><b id="model"></b></div>
+                <div><small>Graphe</small><b id="graph"></b></div>
+              </div>
+            </div>
+            <div>
+              <h3>Motifs du signalement</h3>
+              <ul id="reasons"></ul>
+              <small id="degrees"></small><small id="version"></small>
+            </div>
+          </div>
+        </div>
+      </article>
+      <section class="card table">
+        <div class="heading"><h3 id="tableTitle" style="overflow-wrap:anywhere"></h3><small>Opération sélectionnée en vert</small></div>
+        <div class="scroll">
+          <table aria-label="Historique de la fenêtre sélectionnée">
+            <thead><tr><th>Date et heure UTC</th><th>Transaction</th><th>Client</th><th>Appareil</th><th>Commerçant</th><th>Montant</th><th>Score enrichi</th><th>Décision</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+  <footer>Une alerte appelle une vérification. Les ajouts du graphe comptent les alertes liées à un groupe pour lesquelles le modèle seul restait sous le seuil.</footer>
+</main>
+<script type="application/json" id="data">__EVENT_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const put = (id, value) => { $(id).textContent = value; };
+const number = n => n.toLocaleString("fr-FR");
+const percent = n => n.toLocaleString("fr-FR", {style:"percent", maximumFractionDigits:2});
+const date = s => s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4)+" "+s.slice(11,26).replace(/\.?0+$/, "");
+const types = {device:"Appareil", merchant:"Commerçant", customer:"Client"};
+const {total, events} = JSON.parse($("data").textContent);
+const flagged = events.filter(r => r.group_id != null);
+const grouped = new Map();
+for (const row of flagged) {
+  if (!grouped.has(row.group_id)) {
+    grouped.set(row.group_id, {
+      id:row.group_id, kind:row.group_type, hub:row[row.group_type+"_id"], rows:[], risk:0, alerts:0
+    });
+  }
+  const group = grouped.get(row.group_id);
+  group.rows.push(row);
+  group.risk = Math.max(group.risk, row.graph_risk);
+  if (row.alert) group.alerts++;
+}
+const groups = [...grouped.values()].sort((a,b) => b.risk-a.risk || b.alerts-a.alerts);
+put("summary", number(total)+" transactions analysées · Classement par risque relationnel");
+put("count", number(groups.length));
+put("alerts", number(flagged.filter(r => r.alert).length));
+put("added", number(flagged.filter(r => r.alert && r.fraud_score < r.threshold).length));
+$("layout").hidden = !groups.length;
+$("noGroups").hidden = !!groups.length;
+
+function html(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+function svg(parent, tag, attrs, text) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
+  if (text != null) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+function icon(parent, kind, x, y, size) {
+  const paths = {
+    device:"M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2",
+    merchant:"M4 10v11h16V10M2 9l2-6h16l2 6q-2 4-5 1-3 3-5 0-3 3-5 0-3 3-5-1ZM10 21v-6h4v6",
+    customer:"M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM4 21v-2a8 6 0 0 1 16 0v2Z"
+  };
+  const box = svg(parent, "svg", {x,y,width:size,height:size,viewBox:"0 0 24 24","aria-hidden":"true"});
+  svg(box,"path",{d:paths[kind],fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linejoin":"round","stroke-linecap":"round"});
+}
+function graph(row, context) {
+  const net = $("network");
+  net.replaceChildren();
+  const kind = row.group_type;
+  const teal = "#006f67";
+  const center = (x,y,text,color="#172c43",size=14) =>
+    svg(net,"text",{x,y,"text-anchor":"middle","font-weight":600,"font-size":size,fill:color},text);
+  function label(x,y,id,color) {
+    const chars = Array.from(id);
+    const el = center(x,y,chars.slice(0,16).join(""),color);
+    const width = x === 300 ? 200 : 124;
+    let end = Math.min(16, chars.length);
+    while (end > 1 && el.getComputedTextLength() > width) {
+      el.textContent = chars.slice(0,--end).join("");
+    }
+    if (end < chars.length) el.textContent = chars.slice(0,end-1).join("")+"…";
+    svg(el,"title",{},id);
+  }
+  function column(type, left) {
+    const key = type+"_id";
+    const ids = [...new Set(context.map(r => r[key]))];
+    const visible = ids.slice(0,6);
+    const x = left ? 152 : 448;
+    const step = Math.min(49,242/visible.length);
+    center(left ? 92 : 508,21,types[type]+"s · "+ids.length,"#566b80");
+    // Draw the active link last, so all overlapping paths stay legible.
+    for (let i=visible.length-1; i>=0; --i) {
+      const id = visible[i], y = 150+(i-(visible.length-1)/2)*step;
+      const active = id === row[key], paint = active ? teal : "#bdcbd9";
+      const mid = left ? 233 : 367;
+      svg(net,"path",{d:"M"+x+" "+y+" C"+mid+" "+y+" "+mid+" 150 300 150",
+        fill:"none",stroke:paint,"stroke-width":active ? 3.5 : 1.8});
+      svg(net,"circle",{cx:x,cy:y,r:15,fill:active ? teal : "#edf3f8",stroke:paint});
+      const g = svg(net,"g",{color:active ? "white" : "#48647d"});
+      icon(g,type,x-9,y-9,18);
+      label(left ? 66 : 534,y+5,id,active ? teal : "#455c72");
+    }
+    if (ids.length > visible.length) center(left ? 92 : 508,291,"+ "+(ids.length-visible.length)+" autres","#566b80");
+  }
+  column("customer",true);
+  column(kind === "device" ? "merchant" : "device",false);
+  svg(net,"circle",{cx:300,cy:150,r:43,fill:"#d7f2eb"});
+  svg(net,"circle",{cx:300,cy:150,r:34,fill:teal});
+  icon(svg(net,"g",{color:"white"}),kind,283,133,34);
+  center(300,95,types[kind],teal);
+  label(300,216,row[kind+"_id"],teal);
+}
+function inspect(row) {
+  const key = row.group_type+"_id";
+  const earlier = events.filter(r => r[key] === row[key] && r.event_time >= row.start && r.event_time < row.event_time);
+  const context = [row, ...earlier.reverse()];
+  graph(row,context);
+  put("period","Fenêtre de "+row.minutes+" min");
+  put("time",date(row.event_time));
+  put("status",row.alert ? "Alerte" : "Sous le seuil");
+  $("status").classList.toggle("high",row.alert);
+  put("combined",percent(row.combined_score));
+  $("bar").style.width = row.combined_score*100+"%";
+  $("mark").style.left = row.threshold*100+"%";
+  put("cutoff","Seuil d’alerte de "+percent(row.threshold));
+  put("model",percent(row.fraud_score));
+  put("graph",percent(row.graph_risk));
+  $("reasons").replaceChildren();
+  for (const reason of row.reasons) html($("reasons"),"li",reason);
+  put("degrees","Clients distincts par appareil ("+row.device_customers+"), par commerçant ("+
+      row.merchant_customers+") et par paire ("+row.pair_customers+").");
+  put("version","Modèle · "+row.model_version);
+  put("tableTitle","Opérations sur "+row[key]+" · "+number(context.length));
+  const history = $("history");
+  history.replaceChildren();
+  for (const r of context) {
+    const tr = html(history,"tr",null,r === row ? "current" : "");
+    const amount = r.amount.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:6});
+    for (const v of [date(r.event_time), r.transaction_id, r.customer_id, r.device_id,
+                     r.merchant_id, amount+" "+r.currency, percent(r.combined_score)]) html(tr,"td",v);
+    html(tr,"td",r.alert ? "Alerte" : "Sous le seuil",r.alert ? "flag" : "");
+  }
+  history.closest(".scroll").scrollTop = 0;
+}
+function choose(group, button) {
+  for (const item of $("groups").children) item.setAttribute("aria-pressed",String(item === button));
+  put("hub",types[group.kind]+" · "+group.hub);
+  put("groupId","Groupe "+group.id);
+  const picker = $("transactions");
+  picker.replaceChildren();
+  for (const row of group.rows) html(picker,"option",row.transaction_id+" · "+percent(row.graph_risk));
+  picker.selectedIndex = group.rows.findLastIndex(r => r.graph_risk === group.risk);
+  picker.onchange = () => inspect(group.rows[picker.selectedIndex]);
+  picker.onchange();
+}
+function filter() {
+  const input = $("search").value.trim().toLowerCase();
+  const list = $("groups");
+  list.replaceChildren();
+  for (const g of groups) {
+    if (![g.hub,g.id,types[g.kind]].some(v => v.toLowerCase().includes(input))) continue;
+    const button = html(list,"button",null,"group");
+    button.title = types[g.kind]+" · "+g.hub;
+    icon(button,g.kind,0,0,21);
+    const block = html(button,"span",null,"text");
+    html(block,"b",g.hub);
+    html(block,"small",number(g.alerts)+(g.alerts===1 ? " alerte" : " alertes")+" / "+number(g.rows.length)+" op.");
+    html(button,"span",percent(g.risk),"pill"+(g.alerts ? " high" : ""));
+    button.onclick = () => choose(g,button);
+  }
+  $("inspection").hidden = !list.childElementCount;
+  if (list.firstChild) list.firstChild.click();
+  else html(list,"p","Aucun groupe trouvé.","empty");
+}
+$("search").oninput = filter;
+if (groups.length) filter();
+</script>
+</body>
+</html>

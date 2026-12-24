@@ -1,0 +1,201 @@
+{
+  "n": 320,
+  "positives": 28,
+  "start": "2025-01-02T08:00:00+00:00",
+  "end": "2025-01-02T13:19:00+00:00",
+  "threshold": 0.65,
+  "model_versions": [
+    "demo-logit-1.0"
+  ],
+  "model": {
+    "tp": 5,
+    "fp": 1,
+    "tn": 291,
+    "fn": 23,
+    "precision": 0.8333333333333334,
+    "recall": 0.17857142857142858,
+    "f1": 0.29411764705882354,
+    "fpr": 0.003424657534246575,
+    "average_precision": 0.3069850499892165
+  },
+  "enriched": {
+    "tp": 12,
+    "fp": 3,
+    "tn": 289,
+    "fn": 16,
+    "precision": 0.8,
+    "recall": 0.42857142857142855,
+    "f1": 0.5581395348837209,
+    "fpr": 0.010273972602739725,
+    "average_precision": 0.5384344781048261
+  },
+  "groups": {
+    "detected": 6,
+    "confirmed": 3,
+    "false_positives": 3,
+    "precision": 0.5,
+    "injected": 4,
+    "recovered": 3,
+    "coverage": 0.75,
+    "injected_transactions": 21,
+    "flagged_injected": 9,
+    "injected_transaction_coverage": 0.42857142857142855,
+    "fraud_coverage": 0.35714285714285715,
+    "motifs": [
+      {
+        "injected_group": "A",
+        "transactions": 6,
+        "flagged": 4,
+        "model_alerts": 0,
+        "enriched_alerts": 4
+      },
+      {
+        "injected_group": "B",
+        "transactions": 5,
+        "flagged": 3,
+        "model_alerts": 0,
+        "enriched_alerts": 3
+      },
+      {
+        "injected_group": "C",
+        "transactions": 6,
+        "flagged": 2,
+        "model_alerts": 0,
+        "enriched_alerts": 0
+      },
+      {
+        "injected_group": "D",
+        "transactions": 4,
+        "flagged": 0,
+        "model_alerts": 0,
+        "enriched_alerts": 0
+      }
+    ],
+    "details": [
+      {
+        "group_id": "device:D-183",
+        "customers": 3,
+        "transactions": 3,
+        "frauds": 3,
+        "purity": 1.0,
+        "confirmed": true,
+        "matches": [
+          "B"
+        ]
+      },
+      {
+        "group_id": "device:D-207",
+        "customers": 4,
+        "transactions": 4,
+        "frauds": 4,
+        "purity": 1.0,
+        "confirmed": true,
+        "matches": [
+          "A"
+        ]
+      },
+      {
+        "group_id": "device:D-216",
+        "customers": 2,
+        "transactions": 2,
+        "frauds": 0,
+        "purity": 0.0,
+        "confirmed": false,
+        "matches": []
+      },
+      {
+        "group_id": "merchant:M-084",
+        "customers": 1,
+        "transactions": 1,
+        "frauds": 1,
+        "purity": 1.0,
+        "confirmed": false,
+        "matches": []
+      },
+      {
+        "group_id": "merchant:M-156",
+        "customers": 2,
+        "transactions": 2,
+        "frauds": 2,
+        "purity": 1.0,
+        "confirmed": true,
+        "matches": [
+          "C"
+        ]
+      },
+      {
+        "group_id": "merchant:M-167",
+        "customers": 2,
+        "transactions": 2,
+        "frauds": 0,
+        "purity": 0.0,
+        "confirmed": false,
+        "matches": []
+      }
+    ]
+  },
+  "examples": {
+    "rescued": [
+      {
+        "transaction_id": "TX-0035",
+        "group_id": "device:D-207",
+        "fraud_score": 0.2611546,
+        "graph_risk": 0.9,
+        "combined_score": 0.9
+      },
+      {
+        "transaction_id": "TX-0037",
+        "group_id": "device:D-207",
+        "fraud_score": 0.00888623,
+        "graph_risk": 0.9,
+        "combined_score": 0.9
+      },
+      {
+        "transaction_id": "TX-0039",
+        "group_id": "device:D-207",
+        "fraud_score": 0.00619556,
+        "graph_risk": 0.9,
+        "combined_score": 0.9
+      }
+    ],
+    "added_false_positives": [
+      {
+        "transaction_id": "TX-0205",
+        "group_id": "device:D-216",
+        "fraud_score": 0.05835477,
+        "graph_risk": 0.72,
+        "combined_score": 0.72
+      },
+      {
+        "transaction_id": "TX-0207",
+        "group_id": "device:D-216",
+        "fraud_score": 0.00757309,
+        "graph_risk": 0.72,
+        "combined_score": 0.72
+      }
+    ],
+    "missed": [
+      {
+        "transaction_id": "TX-0010",
+        "group_id": null,
+        "fraud_score": 0.36535767,
+        "graph_risk": 0.0,
+        "combined_score": 0.36535767
+      },
+      {
+        "transaction_id": "TX-0015",
+        "group_id": null,
+        "fraud_score": 0.01695399,
+        "graph_risk": 0.0,
+        "combined_score": 0.01695399
+      },
+      {
+        "transaction_id": "TX-0031",
+        "group_id": null,
+        "fraud_score": 0.06478094,
+        "graph_risk": 0.0,
+        "combined_score": 0.06478094
+      }
+    ]
+  }
+}
