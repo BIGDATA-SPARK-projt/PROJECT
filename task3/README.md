@@ -50,11 +50,14 @@ Transactions + features de fenêtre (Membre 2, topic transactions-features)
 
 Champs bruts : `transaction_id`, `event_time`, `customer_id`, `merchant_id`, `device_id`, `amount`, `currency`, `country`, `channel`.
 
-Features de fenêtre produites par le Membre 2 (10 minutes, transactions **strictement antérieures**, fenêtre `[t − 10 min, t[`) :
+Features de fenêtre produites par le Membre 2 (`HAITAM`), avec **noms exacts**, fenêtre `(t − 10 min, t]` incluant la transaction courante, sans données futures, départage déterministe par `(event_time, transaction_id)` :
 
-- `amount_mean_10m`, `amount_std_10m`
-- `txn_count_10m`, `merchant_count_10m`, `device_count_10m`
-- `time_since_prev_txn_sec`
+- `tx_amount_mean_10m`, `tx_amount_std_10m`
+- `tx_count_10m`
+- `distinct_merchants_10m`, `distinct_devices_10m`
+- `seconds_since_prev_tx` (null à la première transaction du client, imputé par une sentinelle de 7 jours côté ML)
+
+Le flux `transactions-features` de HAITAM publie 60 features ML ; le lot 3 en consomme ce sous-ensemble de 6 plus les champs bruts. Les colonnes supplémentaires du message HAITAM sont ignorées sans erreur. `channel` est normalisé en majuscules par HAITAM (`CARD`, `ONLINE`, `POS`, `ATM`, `MOBILE`, `WIRE`, `TRANSFER`, `OTHER`). `feature_version` vaut `1.0.0` et `schema_version` vaut `1.0`.
 
 ### Features dérivées par le lot 3 (identiques batch et online)
 
@@ -67,7 +70,7 @@ Champs catégoriels : `channel`, `country`.
 
 ### Valeurs par défaut en ligne
 
-Si un champ de fenêtre manque, le scorer applique une valeur neutre : `mean=0`, `std=0`, compteurs=0, `time_since_prev` = sentinelle de 7 jours, catégorie `unknown`, `amount_deviation=0`. Cela correspond à un client sans historique dans les 10 dernières minutes.
+Si un champ de fenêtre manque, le scorer applique une valeur neutre : `tx_amount_mean_10m=0`, `tx_amount_std_10m=0`, compteurs=0, `seconds_since_prev_tx` = sentinelle de 7 jours, catégorie `unknown`, `amount_deviation=0`. Cela correspond à un client sans historique dans les 10 dernières minutes.
 
 ---
 
@@ -88,26 +91,26 @@ Si un champ de fenêtre manque, le scorer applique une valeur neutre : `mean=0`,
 
 Commande : `python -m task3.train`
 
-- **Modèle retenu :** `random_forest`
-- **Seuil d'alerte :** 0,6573
-- **Version :** `fraud_v1.0.0` · features `features_v1`
+- **Modèle retenu :** `logistic_regression`
+- **Seuil d'alerte :** 0,8634
+- **Version :** `fraud_v1.1.0` · features `1.0.0`
 
 ### Validation
 
 | Modèle | Seuil | PR-AUC | ROC-AUC | Précision | Rappel | F1 | FP | FN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| logistic_regression | 0.9404 | 0.4808 | 0.8733 | 0.7368 | 0.3684 | 0.4912 | 5 | 24 |
-| **random_forest** | **0.6573** | **0.5103** | 0.8703 | 0.6400 | 0.4211 | 0.5079 | 9 | 22 |
+| **logistic_regression (retenu)** | **0.8634** | **0.5249** | 0.8777 | 0.6552 | 0.5000 | 0.5672 | 10 | 19 |
+| random_forest | 0.9256 | 0.5173 | 0.8704 | 0.9286 | 0.3421 | 0.5000 | 1 | 25 |
 
 ### Test indépendant (seuil propre à chaque modèle)
 
 | Modèle | Seuil | PR-AUC | ROC-AUC | Précision | Rappel | F1 | FP | FN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| logistic_regression | 0.9404 | 0.6697 | 0.9280 | 0.7619 | 0.5333 | 0.6275 | 5 | 14 |
-| **random_forest (retenu)** | **0.6573** | **0.6642** | 0.9071 | 0.5429 | 0.6333 | 0.5846 | 16 | 11 |
+| **logistic_regression (retenu)** | **0.8634** | **0.6915** | 0.9411 | 0.5714 | 0.6667 | 0.6154 | 15 | 10 |
+| random_forest | 0.9256 | 0.6831 | 0.9140 | 1.0000 | 0.4000 | 0.5714 | 0 | 18 |
 
-- Taux de faux positifs (RF) : **1,84 %** ; 19 fraudes détectées sur 30 ; 16 alertes à tort sur 870 normales.
-- La régression logistique généralise légèrement mieux sur ce test, mais la forêt aléatoire a été retenue sur la validation selon le critère fixé. Cette différence illustre la variabilité d'un petit jeu de test ; les métriques devront être recalculées sur le générateur officiel.
+- Taux de faux positifs (LR retenu) : **1,72 %** ; 20 fraudes détectées sur 30 ; 15 alertes à tort sur 870 normales.
+- La régression logistique est retenue sur la validation (meilleur PR-AUC, F1 plus élevé), et confirme sur le test avec un meilleur F1 et un meilleur rappel que la forêt aléatoire. Les métriques devront être recalculées sur le générateur officiel.
 - Rapport complet, matrice de confusion et sensibilité au seuil : [`artifacts/report.md`](artifacts/report.md).
 
 ---
@@ -130,7 +133,7 @@ Si le fichier ne contient pas les features de fenêtre, elles sont recalculées 
 python -m pytest task3/tests -q
 ```
 
-23 tests couvrent : contrat de features, absence de fuite de cible, parité batch/online, métriques et seuil, entraînement de bout en bout, artifact, scoring unitaire, surcharge du seuil, scoring par lot, writer `foreachBatch`, dérive de features et performance différée.
+24 tests couvrent : contrat de features HAITAM, absence de fuite de cible, parité batch/online, métriques et seuil, entraînement de bout en bout, artifact, scoring unitaire, surcharge du seuil, scoring par lot, writer `foreachBatch`, dérive de features et performance différée.
 
 ### Scorer des transactions
 
@@ -154,14 +157,14 @@ Exemple de sortie de score :
 ```json
 {
   "transaction_id": "DEMO-SUSPICIOUS",
-  "fraud_score": 0.885625,
-  "threshold": 0.657289,
+  "fraud_score": 1.0,
+  "threshold": 0.863432,
   "is_alert": true,
   "risk_level": "high",
-  "model_name": "random_forest",
-  "model_version": "fraud_v1.0.0",
-  "feature_version": "features_v1",
-  "reasons": [{"feature": "amount_ratio_to_mean", "importance": 0.313, "scope": "global"}]
+  "model_name": "logistic_regression",
+  "model_version": "fraud_v1.1.0",
+  "feature_version": "1.0.0",
+  "reasons": [{"feature": "amount_ratio_to_mean", "contribution": 308708.4, "value": 399927.27, "scope": "local"}]
 }
 ```
 
@@ -202,7 +205,7 @@ Pour une démo sans Kafka, appeler `run_streaming(output_mode="console", ...)` a
 python -m task3.monitor --reference reference.parquet --current current.parquet
 
 # Performance réelle une fois les labels disponibles après coup
-python -m task3.monitor --scored scored_with_labels.parquet --threshold 0.6573
+python -m task3.monitor --scored scored_with_labels.parquet --threshold 0.8634
 ```
 
 - **PSI** pour les features numériques, **distance de variation totale** pour les catégorielles ; statut `stable` (< 0,10), `moderate` (< 0,25) ou `significant`.
@@ -229,7 +232,7 @@ Régénérer les artifacts : `python -m task3.train`.
 | Membre | Interface |
 |---|---|
 | **Membre 1 (Kafka)** | Topics `transactions-features` (entrée), `transactions-scored` et `fraud-alerts` (sorties) ; schéma JSON du flux `INPUT_COLUMNS` dans `streaming.py` |
-| **Membre 2 (Spark fenêtres)** | Fournit les champs de fenêtre listés dans `config.UPSTREAM_WINDOW_FEATURES` avec la sémantique `[t − 10 min, t[` ; le catalogue de features est dans `config.py` |
+| **Membre 2 (Spark fenêtres)** | Fournit les champs de fenêtre listés dans `config.UPSTREAM_WINDOW_FEATURES` avec la sémantique `(t − 10 min, t]` (transaction courante incluse), `feature_version=1.0.0` et `schema_version=1.0` ; le catalogue de features est dans `config.py` |
 | **Membre 4 (stockage)** | Persiste les sorties scorées et alertes ; le champ `model_version` permet de tracer le modèle utilisé |
 | **Membre 5 (graphe)** | Peut enrichir le résultat avec `graph_risk` ; le score final ou la priorisation d'alertes est à décider ensemble |
 
@@ -238,6 +241,7 @@ Régénérer les artifacts : `python -m task3.train`.
 ## 9. Limites et évolutions
 
 - **Données synthétiques locales** : les métriques ne sont pas celles du générateur officiel ; relancer l'entraînement avec `--data` et recalculer le rapport.
+- **Sous-ensemble de features** : le lot 3 consomme 6 des 60 features ML publiées par HAITAM (`config.UPSTREAM_WINDOW_FEATURES`) plus les champs bruts ; les autres colonnes du message `transactions-features` sont ignorées.
 - **Explications** : locales pour la régression logistique, globales (importances) pour la forêt aléatoire. Ajouter SHAP si une explication locale exacte est exigée.
 - **Seuil** : choisi par F1, sans matrice de coût métier. Le rendre configurable par coût `FN/FP` ou par un budget d'alertes est une évolution simple (`evaluate.select_threshold`).
 - **Montée en charge** : `foreachBatch` rapatrie le microbatch sur le driver. Pour de gros volumes, activer `add_scores_spark` (`mapInPandas`) avec un artifact chargé par partition.

@@ -68,12 +68,12 @@ def build_spark_schema():
         StructField(C.CURRENCY, StringType(), True),
         StructField(C.COUNTRY, StringType(), True),
         StructField(C.CHANNEL, StringType(), True),
-        StructField("amount_mean_10m", DoubleType(), True),
-        StructField("amount_std_10m", DoubleType(), True),
-        StructField("txn_count_10m", IntegerType(), True),
-        StructField("merchant_count_10m", IntegerType(), True),
-        StructField("device_count_10m", IntegerType(), True),
-        StructField("time_since_prev_txn_sec", DoubleType(), True),
+        StructField("tx_amount_mean_10m", DoubleType(), True),
+        StructField("tx_amount_std_10m", DoubleType(), True),
+        StructField("tx_count_10m", IntegerType(), True),
+        StructField("distinct_merchants_10m", IntegerType(), True),
+        StructField("distinct_devices_10m", IntegerType(), True),
+        StructField("seconds_since_prev_tx", DoubleType(), True),
     ]
     return StructType(fields)
 

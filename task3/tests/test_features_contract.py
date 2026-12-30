@@ -14,20 +14,34 @@ def test_label_is_never_a_feature():
     assert C.FEATURE_COLUMNS == C.NUMERIC_FEATURES + C.CATEGORICAL_FEATURES
 
 
+def test_upstream_contract_matches_haitham_catalog():
+    assert C.FEATURE_VERSION == "1.0.0"
+    assert C.SCHEMA_VERSION == "1.0"
+    assert C.UPSTREAM_WINDOW_FEATURES == [
+        "tx_amount_mean_10m",
+        "tx_amount_std_10m",
+        "tx_count_10m",
+        "distinct_merchants_10m",
+        "distinct_devices_10m",
+        "seconds_since_prev_tx",
+    ]
+    assert "POS" in C.CHANNEL_VALUES and "ONLINE" in C.CHANNEL_VALUES
+
+
 def test_prepare_online_ignores_label():
     payload = {
         "transaction_id": "T1",
         "event_time": "2026-01-10T03:15:00Z",
         "customer_id": "C1",
         "amount": 120.0,
-        "channel": "web",
+        "channel": "ONLINE",
         "country": "FR",
-        "amount_mean_10m": 50.0,
-        "amount_std_10m": 10.0,
-        "txn_count_10m": 3,
-        "merchant_count_10m": 2,
-        "device_count_10m": 1,
-        "time_since_prev_txn_sec": 30,
+        "tx_amount_mean_10m": 50.0,
+        "tx_amount_std_10m": 10.0,
+        "tx_count_10m": 3,
+        "distinct_merchants_10m": 2,
+        "distinct_devices_10m": 1,
+        "seconds_since_prev_tx": 30.0,
     }
     clean = prepare_online(payload)
     with_label = prepare_online({**payload, C.LABEL_COLUMN: 1})
@@ -38,9 +52,9 @@ def test_prepare_online_ignores_label():
 
 def test_prepare_online_defaults_without_history():
     features = prepare_online(
-        {"transaction_id": "T2", "event_time": "2026-01-10T12:00:00Z", "amount": 20.0, "channel": "pos", "country": "FR"}
+        {"transaction_id": "T2", "event_time": "2026-01-10T12:00:00Z", "amount": 20.0, "channel": "POS", "country": "FR"}
     )
-    assert features["txn_count_10m"] == 0.0
+    assert features["tx_count_10m"] == 0.0
     assert features["amount_deviation"] == 0.0
     assert features["amount_ratio_to_mean"] == 20.0
     assert features["hour_of_day"] == 12

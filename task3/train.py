@@ -161,7 +161,7 @@ def build_report(
     lines.append("")
     lines.append("- Label `is_fraud` : utilisé uniquement comme cible d'entraînement/évaluation, jamais dans `FEATURE_COLUMNS`.")
     lines.append("- Découpage strictement chronologique, sans mélange aléatoire entre passé et futur.")
-    lines.append("- Fenêtres glissantes calculées uniquement sur les transactions strictement antérieures.")
+    lines.append("- Fenêtres glissantes `(t - 10 min, t]` alignées sur HAITAM : transaction courante incluse, aucune donnée future.")
     lines.append("")
     lines.append("Features numériques : " + ", ".join(f"`{c}`" for c in artifact["numeric_features"]))
     lines.append("")

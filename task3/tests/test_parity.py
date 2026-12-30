@@ -40,13 +40,18 @@ def test_batch_online_parity(small_dataset):
             assert _close(row[column], online[column]), (row.name, column, row[column], online[column])
 
 
-def test_windows_exclude_current_transaction():
+def test_windows_include_current_transaction_like_haitam():
     dataset = make_dataset(n_rows=300, fraud_rate=0.05, seed=11)
-    # Le premier événement du premier client n'a aucun historique.
-    first = dataset.sort_values("event_time").iloc[0]
-    assert first["txn_count_10m"] == 0
-    assert first["amount_mean_10m"] == 0
-    assert first["time_since_prev_txn_sec"] == C.NO_PREVIOUS_TXN_SENTINEL_SEC
+    # Pour la toute première transaction d'un client, la fenêtre (t-10m, t]
+    # contient la transaction courante : count=1, mean=amount, std=0.
+    first_by_customer = dataset.sort_values(["event_time", "transaction_id"]).groupby("customer_id").head(1)
+    first = first_by_customer.iloc[0]
+    assert first["tx_count_10m"] == 1
+    assert first["tx_amount_mean_10m"] == pytest.approx(first["amount"])
+    assert first["tx_amount_std_10m"] == pytest.approx(0.0)
+    assert first["distinct_merchants_10m"] == 1
+    assert first["distinct_devices_10m"] == 1
+    assert math.isnan(first["seconds_since_prev_tx"])
 
 
 def test_feature_frame_has_expected_columns(small_dataset):

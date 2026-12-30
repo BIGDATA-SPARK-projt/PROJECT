@@ -3,8 +3,11 @@
 Le vrai générateur du projet est fourni par l'équipe. Ce module sert à :
 - disposer d'un jeu reproductible pour entraîner/tester le pipeline ML ;
 - injecter des fraudes contrôlées (montant inhabituel, appareil partagé, etc.) ;
-- calculer les features de fenêtre du Membre 2 selon la même sémantique :
-  fenêtre glissante de 10 minutes sur les transactions STRICTEMENT antérieures.
+- calculer les features de fenêtre avec la MÊME sémantique que HAITAM (Membre 2) :
+  fenêtre `(t - 10 min, t]` incluant la transaction courante, départage
+  déterministe par `(event_time, transaction_id)`, aucune donnée future.
+
+Les colonnes produites sont celles du catalogue HAITAM `feature_version=1.0.0`.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from . import config as C
 
 DEVICE_SHARED_POOL = [f"DEV-SHARED-{i:02d}" for i in range(8)]
 CURRENCY_BY_COUNTRY = {"FR": "EUR", "DE": "EUR", "ES": "EUR", "US": "USD", "GB": "GBP", "TN": "TND", "DZ": "DZD", "MA": "MAD"}
+CHANNEL_PROBS = [0.24, 0.22, 0.20, 0.05, 0.15, 0.04, 0.07, 0.03]  # aligné sur C.CHANNEL_VALUES
 
 
 def _random_time(rng: np.random.Generator, start: datetime, days: int) -> datetime:
@@ -42,7 +46,7 @@ def generate_transactions(
     # --- Profils clients ---------------------------------------------------
     customer_ids = [f"CUST-{i:05d}" for i in range(n_customers)]
     customer_country = rng.choice(C.COUNTRY_VALUES, size=n_customers)
-    customer_channel = rng.choice(C.CHANNEL_VALUES, size=n_customers, p=[0.45, 0.25, 0.30])
+    customer_channel = rng.choice(C.CHANNEL_VALUES, size=n_customers, p=CHANNEL_PROBS)
     customer_base_amount = rng.lognormal(mean=np.log(45.0), sigma=0.6, size=n_customers)
     customer_devices = {
         cid: [f"DEV-{cid}-{j}" for j in range(int(rng.integers(1, 3)))]
@@ -114,74 +118,65 @@ def generate_transactions(
     return df
 
 
-def _empty_window() -> dict[str, Any]:
-    return {
-        "amount_mean_10m": 0.0,
-        "amount_std_10m": 0.0,
-        "txn_count_10m": 0,
-        "merchant_count_10m": 0,
-        "device_count_10m": 0,
-        "time_since_prev_txn_sec": C.NO_PREVIOUS_TXN_SENTINEL_SEC,
-    }
-
-
 def add_window_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Calcule les features de fenêtre 10 min strictement antérieures.
+    """Calcule les features de fenêtre HAITAM : `(t - 10 min, t]` incluant le courant.
 
-    Sémantique : pour un événement au temps t, la fenêtre contient les
-    transactions du même client dont le temps est dans [t - 10 min, t[.
-    Les événements d'un même horodatage ne se voient pas entre eux.
+    Départage déterministe des événements d'un même client par
+    `(event_time, transaction_id)`. `seconds_since_prev_tx` vaut `NaN` pour la
+    première transaction du client (comme HAITAM).
     """
-    data = df.sort_values("event_time", kind="mergesort").copy()
+    data = df.copy()
     data["event_time"] = pd.to_datetime(data["event_time"], utc=True)
-    out = pd.DataFrame(index=data.index)
+    data = data.sort_values(["customer_id", "event_time", "transaction_id"], kind="mergesort")
 
     window = timedelta(minutes=C.WINDOW_MINUTES)
-    states: dict[str, deque[tuple[pd.Timestamp, float, str, str]]] = defaultdict(deque)
-    last_seen: dict[str, pd.Timestamp] = {}
-    features_by_index: dict[Any, dict[str, Any]] = {}
+    records: list[dict[str, Any]] = []
 
-    for timestamp, group in data.groupby("event_time", sort=True):
-        # 1) Calculer les features avec l'état AVANT ce timestamp.
-        for idx, row in group.iterrows():
-            cid = row["customer_id"]
-            state = states[cid]
+    for customer_id, group in data.groupby("customer_id", sort=False):
+        state: deque[tuple[pd.Timestamp, float, str, str]] = deque()
+        previous_time: pd.Timestamp | None = None
+        times = group["event_time"].tolist()
+        amounts = group["amount"].astype(float).tolist()
+        merchants = group["merchant_id"].astype(str).tolist()
+        devices = group["device_id"].astype(str).tolist()
+        indices = group.index.tolist()
+
+        for idx, timestamp, amount, merchant, device in zip(indices, times, amounts, merchants, devices):
             threshold = timestamp - window
-            # Élaguer les événements trop anciens.
-            while state and state[0][0] < threshold:
+            # Fenêtre ouverte à gauche : on retire les événements <= t - 10 min.
+            while state and state[0][0] <= threshold:
                 state.popleft()
+            # Fenêtre fermée à droite : la transaction courante est incluse.
+            state.append((timestamp, amount, merchant, device))
 
-            features: dict[str, Any] = _empty_window()
-            if state:
-                amounts = [entry[1] for entry in state]
-                count = len(amounts)
-                total = float(sum(amounts))
-                mean = total / count
-                variance = max(float(sum(a * a for a in amounts)) / count - mean * mean, 0.0)
-                features.update(
-                    amount_mean_10m=mean,
-                    amount_std_10m=float(np.sqrt(variance)),
-                    txn_count_10m=count,
-                    merchant_count_10m=len({entry[2] for entry in state}),
-                    device_count_10m=len({entry[3] for entry in state}),
-                )
-            if cid in last_seen:
-                features["time_since_prev_txn_sec"] = max((timestamp - last_seen[cid]).total_seconds(), 0.0)
-            features_by_index[idx] = features
+            window_amounts = [entry[1] for entry in state]
+            count = len(window_amounts)
+            total = float(sum(window_amounts))
+            mean = total / count
+            variance = max(float(sum(a * a for a in window_amounts)) / count - mean * mean, 0.0)
+            seconds_since_prev = (
+                np.nan if previous_time is None else max((timestamp - previous_time).total_seconds(), 0.0)
+            )
 
-        # 2) Mettre à jour l'état avec les événements de ce timestamp.
-        for _, row in group.iterrows():
-            cid = row["customer_id"]
-            states[cid].append((timestamp, float(row["amount"]), str(row["merchant_id"]), str(row["device_id"])))
-            last_seen[cid] = timestamp
+            records.append(
+                {
+                    "index": idx,
+                    "tx_count_10m": count,
+                    "tx_amount_mean_10m": mean,
+                    "tx_amount_std_10m": float(np.sqrt(variance)),
+                    "distinct_merchants_10m": len({entry[2] for entry in state}),
+                    "distinct_devices_10m": len({entry[3] for entry in state}),
+                    "seconds_since_prev_tx": seconds_since_prev,
+                }
+            )
+            previous_time = timestamp
 
-    for idx in data.index:
-        for key, value in features_by_index[idx].items():
-            out.loc[idx, key] = value
-
+    features = pd.DataFrame.from_records(records).set_index("index").sort_index()
     for column in C.UPSTREAM_WINDOW_FEATURES:
-        data[column] = out[column]
-    return data.reset_index(drop=True)
+        data[column] = features[column].reindex(data.index).to_numpy()
+
+    data = data.sort_values("event_time", kind="mergesort").reset_index(drop=True)
+    return data
 
 
 def make_dataset(

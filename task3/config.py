@@ -1,12 +1,17 @@
-"""Configuration et contrat de features du lot 3 (ML / scoring)."""
+"""Configuration et contrat de features du lot 3 (ML / scoring).
+
+Aligné sur le contrat publié par le Membre 2 (branche HAITAM) sur le topic
+`transactions-features` (schéma `transaction_features_v1`, version `1.0.0`).
+"""
 
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Versionning
 # ---------------------------------------------------------------------------
-MODEL_VERSION = "fraud_v1.0.0"
-FEATURE_VERSION = "features_v1"
+MODEL_VERSION = "fraud_v1.1.0"
+FEATURE_VERSION = "1.0.0"  # version du catalogue de features HAITAM
+SCHEMA_VERSION = "1.0"     # version du schéma d'événement brut
 
 # ---------------------------------------------------------------------------
 # Noms de colonnes du contrat d'événement
@@ -22,21 +27,22 @@ COUNTRY = "country"
 CHANNEL = "channel"
 
 # Label : utilisé UNIQUEMENT pour l'entraînement et l'évaluation.
+# HAITAM le supprime du flux `transactions-features` (anti-fuite).
 LABEL_COLUMN = "is_fraud"
 
 # ---------------------------------------------------------------------------
-# Features d'entrée du modèle
+# Features d'entrée du modèle : noms EXACTS publiés par HAITAM
 # ---------------------------------------------------------------------------
-# Features produites par le job Spark Structured Streaming du Membre 2.
-# Fenêtres glissantes de 10 minutes calculées sur les transactions STRICTEMENT
-# antérieures à l'événement courant (fenêtre [t - 10 min, t[ ).
+# Fenêtres glissantes de 10 minutes calculées par HAITAM sur `(t - 10 min, t]` :
+# la transaction courante est incluse, aucune donnée future n'est utilisée.
+# `seconds_since_prev_tx` est nullable à la première transaction du client.
 UPSTREAM_WINDOW_FEATURES = [
-    "amount_mean_10m",
-    "amount_std_10m",
-    "txn_count_10m",
-    "merchant_count_10m",
-    "device_count_10m",
-    "time_since_prev_txn_sec",
+    "tx_amount_mean_10m",
+    "tx_amount_std_10m",
+    "tx_count_10m",
+    "distinct_merchants_10m",
+    "distinct_devices_10m",
+    "seconds_since_prev_tx",
 ]
 
 # Features dérivées calculées par le lot 3, de façon identique en batch et online.
@@ -51,11 +57,11 @@ DERIVED_NUMERIC_FEATURES = [
 
 NUMERIC_FEATURES = [
     "amount",
-    "amount_mean_10m",
-    "amount_std_10m",
-    "txn_count_10m",
-    "merchant_count_10m",
-    "device_count_10m",
+    "tx_amount_mean_10m",
+    "tx_amount_std_10m",
+    "tx_count_10m",
+    "distinct_merchants_10m",
+    "distinct_devices_10m",
     "amount_log1p",
     "amount_deviation",
     "amount_ratio_to_mean",
@@ -84,7 +90,8 @@ ONLINE_REQUIRED_INPUT_FIELDS = [
     COUNTRY,
 ]
 
-CHANNEL_VALUES = ["web", "pos", "mobile"]
+# Valeurs de channel normalisées par HAITAM (majuscules).
+CHANNEL_VALUES = ["CARD", "ONLINE", "POS", "ATM", "MOBILE", "WIRE", "TRANSFER", "OTHER"]
 COUNTRY_VALUES = ["FR", "US", "GB", "DE", "ES", "TN", "DZ", "MA"]
 
 # ---------------------------------------------------------------------------

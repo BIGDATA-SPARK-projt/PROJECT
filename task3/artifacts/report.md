@@ -1,10 +1,10 @@
 # Rapport d'expérimentation — Scoring de fraude (Tâche 3)
 
-- **Version du modèle** : `fraud_v1.0.0`
-- **Version des features** : `features_v1`
-- **Modèle retenu** : `random_forest`
-- **Date d'entraînement (UTC)** : 2026-12-29T15:29:03.081583+00:00
-- **Seuil d'alerte retenu** : 0.6573
+- **Version du modèle** : `fraud_v1.1.0`
+- **Version des features** : `1.0.0`
+- **Modèle retenu** : `logistic_regression`
+- **Date d'entraînement (UTC)** : 2026-12-30T09:37:16.064031+00:00
+- **Seuil d'alerte retenu** : 0.8634
 
 ## 1. Données et découpage temporel
 
@@ -23,48 +23,48 @@
 
 | Modèle | Seuil | PR-AUC | ROC-AUC | Précision | Rappel | F1 | F2 | Faux positifs | Faux négatifs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| logistic_regression | 0.9404 | 0.4808 | 0.8733 | 0.7368 | 0.3684 | 0.4912 | 0.4094 | 5 | 24 |
-| random_forest | 0.6573 | 0.5103 | 0.8703 | 0.6400 | 0.4211 | 0.5079 | 0.4520 | 9 | 22 |
+| logistic_regression | 0.8634 | 0.5249 | 0.8777 | 0.6552 | 0.5000 | 0.5672 | 0.5249 | 10 | 19 |
+| random_forest | 0.9256 | 0.5173 | 0.8704 | 0.9286 | 0.3421 | 0.5000 | 0.3916 | 1 | 25 |
 
 ### Test indépendant (seuil propre à chaque modèle)
 
 | Modèle | Seuil | PR-AUC | ROC-AUC | Précision | Rappel | F1 | F2 | Faux positifs | Faux négatifs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| logistic_regression | 0.9404 | 0.6697 | 0.9280 | 0.7619 | 0.5333 | 0.6275 | 0.5674 | 5 | 14 |
-| random_forest | 0.6573 | 0.6642 | 0.9071 | 0.5429 | 0.6333 | 0.5846 | 0.6129 | 16 | 11 |
+| logistic_regression | 0.8634 | 0.6915 | 0.9411 | 0.5714 | 0.6667 | 0.6154 | 0.6452 | 15 | 10 |
+| random_forest | 0.9256 | 0.6831 | 0.9140 | 1.0000 | 0.4000 | 0.5714 | 0.4545 | 0 | 18 |
 
-**Modèle sélectionné** : `random_forest` (meilleur PR-AUC de validation).
+**Modèle sélectionné** : `logistic_regression` (meilleur PR-AUC de validation).
 
 ## 3. Évaluation du modèle retenu sur le test
 
 | Modèle | Seuil | PR-AUC | ROC-AUC | Précision | Rappel | F1 | F2 | Faux positifs | Faux négatifs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Modèle retenu | 0.6573 | 0.6642 | 0.9071 | 0.5429 | 0.6333 | 0.5846 | 0.6129 | 16 | 11 |
+| Modèle retenu | 0.8634 | 0.6915 | 0.9411 | 0.5714 | 0.6667 | 0.6154 | 0.6452 | 15 | 10 |
 
 ### Matrice de confusion au seuil retenu
 
 | Réel \ Prédit | Alerte | Normal |
 |---|---:|---:|
-| Fraude | 19 | 11 |
-| Normal | 16 | 854 |
+| Fraude | 20 | 10 |
+| Normal | 15 | 855 |
 
-- Taux de faux positifs : 0.0184
-- Rappel : 0.6333 · Précision : 0.5429 · F1 : 0.5846
-- PR-AUC : 0.6642 · ROC-AUC : 0.9071
+- Taux de faux positifs : 0.0172
+- Rappel : 0.6667 · Précision : 0.5714 · F1 : 0.6154
+- PR-AUC : 0.6915 · ROC-AUC : 0.9411
 
 ### Sensibilité au seuil (jeu de test)
 
 | Seuil | Précision | Rappel | F1 | Alertes | Faux positifs | Faux négatifs |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0.0041 | 0.0333 | 1.0000 | 0.0645 | 900 | 870 | 0 |
-| 0.0254 | 0.0376 | 0.9667 | 0.0724 | 771 | 742 | 1 |
-| 0.0431 | 0.0451 | 0.9667 | 0.0862 | 643 | 614 | 1 |
-| 0.0611 | 0.0564 | 0.9667 | 0.1066 | 514 | 485 | 1 |
-| 0.0891 | 0.0751 | 0.9667 | 0.1394 | 386 | 357 | 1 |
-| 0.1322 | 0.0973 | 0.8333 | 0.1742 | 257 | 232 | 5 |
-| 0.2170 | 0.1860 | 0.8000 | 0.3019 | 129 | 105 | 6 |
-| 0.5000 | 0.4200 | 0.7000 | 0.5250 | 50 | 29 | 9 |
-| 0.9801 | 1.0000 | 0.0333 | 0.0645 | 1 | 0 | 29 |
+| 0.0000 | 0.0333 | 1.0000 | 0.0645 | 900 | 870 | 0 |
+| 0.0570 | 0.0389 | 1.0000 | 0.0749 | 771 | 741 | 0 |
+| 0.0948 | 0.0467 | 1.0000 | 0.0892 | 643 | 613 | 0 |
+| 0.1339 | 0.0584 | 1.0000 | 0.1103 | 514 | 484 | 0 |
+| 0.1867 | 0.0751 | 0.9667 | 0.1394 | 386 | 357 | 1 |
+| 0.2814 | 0.1012 | 0.8667 | 0.1812 | 257 | 231 | 4 |
+| 0.4652 | 0.1938 | 0.8333 | 0.3145 | 129 | 104 | 5 |
+| 0.5000 | 0.2083 | 0.8333 | 0.3333 | 120 | 95 | 5 |
+| 1.0000 | 1.0000 | 0.0333 | 0.0645 | 1 | 0 | 29 |
 
 Le seuil est choisi sur la validation en maximisant le F1, puis appliqué tel quel au test. Le seuil 0,5 est reporté à titre de comparaison dans `metrics.json`.
 
@@ -72,9 +72,9 @@ Le seuil est choisi sur la validation en maximisant le F1, puis appliqué tel qu
 
 - Label `is_fraud` : utilisé uniquement comme cible d'entraînement/évaluation, jamais dans `FEATURE_COLUMNS`.
 - Découpage strictement chronologique, sans mélange aléatoire entre passé et futur.
-- Fenêtres glissantes calculées uniquement sur les transactions strictement antérieures.
+- Fenêtres glissantes `(t - 10 min, t]` alignées sur HAITAM : transaction courante incluse, aucune donnée future.
 
-Features numériques : `amount`, `amount_mean_10m`, `amount_std_10m`, `txn_count_10m`, `merchant_count_10m`, `device_count_10m`, `amount_log1p`, `amount_deviation`, `amount_ratio_to_mean`, `txn_time_since_prev_log1p`, `hour_of_day`, `is_night`
+Features numériques : `amount`, `tx_amount_mean_10m`, `tx_amount_std_10m`, `tx_count_10m`, `distinct_merchants_10m`, `distinct_devices_10m`, `amount_log1p`, `amount_deviation`, `amount_ratio_to_mean`, `txn_time_since_prev_log1p`, `hour_of_day`, `is_night`
 
 Features catégorielles : `channel`, `country`
 
