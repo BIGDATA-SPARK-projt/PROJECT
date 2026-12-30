@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Transaction",
+  "version": "1.0",
+  "type": "object",
+  "required": ["transaction_id", "event_time", "customer_id", "merchant_id", "device_id", "amount", "currency", "country", "channel", "schema_version"],
+  "additionalProperties": false,
+  "properties": {
+    "transaction_id": {"type": "string", "minLength": 1},
+    "event_time": {"type": "string", "format": "date-time", "description": "UTC"},
+    "customer_id": {"type": "string", "minLength": 1},
+    "merchant_id": {"type": "string", "minLength": 1},
+    "device_id": {"type": "string", "minLength": 1},
+    "amount": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000},
+    "currency": {"type": "string", "minLength": 1},
+    "country": {"type": "string", "minLength": 1},
+    "channel": {"type": "string", "minLength": 1},
+    "schema_version": {"const": "1.0"}
+  }
+}
